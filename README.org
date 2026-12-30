@@ -1,35 +1,48 @@
-:PROPERTIES:
-:LAST_MODIFIED: [2025-10-28 Tue 01:38]
-:END:
 #+title: repeat-todo
 
-Set special repeaters for =org-mode= TODOs:
+Day-of-week repeaters for Org mode =SCHEDULED= TODOs, with zero external package dependencies.
 
-- Weekdays: =:REPEAT: weekday=
-- Weekends:  =:REPEAT: weekend=
-- Custom days: Names (=:REPEAT: M W F=) or numbers (=REPEAT: 1 3 5=)
+* Requirements
+
+- GNU Emacs 29.1 or newer
 
 * Usage
 
-Headings *must* be scheduled to repeat daily.
+Enable =repeat-todo-mode=, give a heading a daily =SCHEDULED= repeater (=+1d=, =++1d=, =.+1d=, or a habit range such as =.+1d/2d=), and set its =:REPEAT:= property:
+
+- Weekdays: =:REPEAT: weekday= or =:REPEAT: weekdays=
+- Weekends: =:REPEAT: weekend= or =:REPEAT: weekends=
+- Day names or abbreviations (case-insensitive): =m=/=mo=/=mon=/=monday=, =t=/=tu=/=tue=/=tues=/=tuesday=, =w=/=we=/=wed=/=weds=/=wednesday=, =r=/=th=/=thu=/=thur=/=thurs=/=thursday=, =f=/=fr=/=fri=/=friday=, =sa=/=sat=/=saturday=, =su=/=sun=/=sunday=
+- Day numbers: =1= (Monday) through =7= (Sunday), with =0= also accepted for Sunday
+- Multiple values separated by whitespace or commas (for example, =:REPEAT: M W F=, =:REPEAT: M, Th=, or =:REPEAT: 1 3 5=)
 
 #+begin_src org
 ,* TODO Water the flowers
-SCHEDULED: <... ++1d>
+SCHEDULED: <2026-03-06 Fri ++1d>
 :PROPERTIES:
 :REPEAT: weekdays
 :END:
+
 ,* TODO Go for a walk
-SCHEDULED: <... ++1d>
+SCHEDULED: <2026-03-08 Sun .+1d>
 :PROPERTIES:
 :REPEAT: weekend
 :END:
+
 ,* TODO Get the mail
-SCHEDULED: <... ++1d>
+SCHEDULED: <2026-03-02 Mon ++1d>
 :PROPERTIES:
 :REPEAT: M W F
 :END:
 #+end_src
+
+When Org repeats a heading on completion (via =org-todo-repeat-hook=), =repeat-todo-adjust= checks whether the repeated =SCHEDULED= date lands on an allowed day and shifts it forward to the next allowed day if not. For example, completing =Water the flowers= on Friday =2026-03-06= schedules it for Monday =2026-03-09= while preserving explicit times (including =00:00=), time ranges, and delay cookies. Non-daily repeaters and =DEADLINE= timestamps are left untouched.
+
+* Customization
+
+- =repeat-todo-property= (default ="REPEAT"=): Org property name specifying allowed repeat days. Lookup uses selective inheritance, respecting =org-use-property-inheritance= (and =:REPEAT: nil= to opt out).
+- If a non-blank property value contains an unrecognized token, =repeat-todo-adjust= emits a warning and leaves the timestamp unchanged.
+- To opt in per buffer instead of globally, add =repeat-todo-adjust= to =org-todo-repeat-hook= buffer-locally.
 
 * Install
 
@@ -48,9 +61,37 @@ In =config.el=:
 #+begin_src emacs-lisp
 (use-package! repeat-todo
   :after org
-  (repeat-todo-mode-enable))
+  :config
+  (repeat-todo-mode 1))
 #+end_src
 
 ** Vanilla Emacs
 
-TODO
+With Emacs 30+ =use-package= and =:vc=:
+
+#+begin_src emacs-lisp
+(use-package repeat-todo
+  :vc (:url "https://github.com/cashpw/repeat-todo"
+       :rev :newest)
+  :after org
+  :config
+  (repeat-todo-mode 1))
+#+end_src
+
+* Development
+
+Run byte-compilation (warnings as errors), =checkdoc=, optional =package-lint=, and the ERT suite:
+
+#+begin_src sh
+make check
+#+end_src
+
+To also run against an external Org 10 checkout and =package-lint=:
+
+#+begin_src sh
+make check ORG_DIR=/path/to/org PACKAGE_LINT_DIR=/path/to/package-lint
+#+end_src
+
+* License
+
+GNU General Public License v3.0 or later. See [[file:LICENSE][LICENSE]].
